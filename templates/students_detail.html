@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}{{ student.name }} · 조로{% endblock %}
+
+{% block content %}
+
+<!-- 헤더 -->
+<div class="bg-white rounded-lg border border-slate-200 p-6 mb-4">
+  <div class="flex items-start justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-3 mb-2">
+        <h1 class="text-2xl font-bold">{{ student.name }}</h1>
+        {% if student.cohort %}
+          <span class="text-sm px-2 py-1 bg-indigo-100 text-indigo-700 rounded">{{ student.cohort }}</span>
+        {% endif %}
+        {% if student.issue_flag %}
+          <span class="text-sm px-2 py-1 bg-red-100 text-red-700 rounded">🚨 이슈있음</span>
+        {% endif %}
+        {% if student.interview_prep_status %}
+          <span class="text-sm px-2 py-1 bg-emerald-100 text-emerald-700 rounded">면접대비 {{ student.interview_prep_status }}</span>
+        {% endif %}
+      </div>
+      <div class="text-sm text-slate-600 space-y-0.5">
+        {% if student.school %}<div>🎓 {{ student.school }}{% if student.major %} / {{ student.major }}{% endif %}{% if student.gpa %} · GPA {{ student.gpa }}{% endif %}</div>{% endif %}
+        {% if student.primary_role %}<div>💼 주직무: {{ student.primary_role }}{% if student.secondary_role %} / 부직무: {{ student.secondary_role }}{% endif %}</div>{% endif %}
+        {% if student.phone %}<div>📞 {{ student.phone }}</div>{% endif %}
+      </div>
+      {% if student.first_impression %}
+        <div class="mt-3 px-3 py-2 bg-amber-50 border-l-4 border-amber-300 text-sm">
+          💭 첫인상: {{ student.first_impression }}
+        </div>
+      {% endif %}
+      {% if student.issue_flag and student.issue_note %}
+        <div class="mt-2 px-3 py-2 bg-red-50 border-l-4 border-red-400 text-sm">
+          🚨 {{ student.issue_note }}
+        </div>
+      {% endif %}
+    </div>
+    <div class="flex flex-col gap-2 shrink-0">
+      <a href="{{ url_for('students_edit', student_id=student.id) }}"
+         class="px-4 py-2 bg-white border border-slate-300 rounded-md hover:bg-slate-100 text-sm">✏️ 수정</a>
+    </div>
+  </div>
+</div>
+
+<!-- 탭 -->
+<div class="bg-white rounded-lg border border-slate-200">
+  <nav class="border-b border-slate-200 flex overflow-x-auto">
+    <button class="tab-btn active px-5 py-3 text-sm border-b-2 border-transparent" data-tab="profile">📋 프로필</button>
+    <button class="tab-btn px-5 py-3 text-sm border-b-2 border-transparent" data-tab="experiences">🧠 경험 <span class="text-xs text-slate-400">({{ experiences|length }})</span></button>
+    <button class="tab-btn px-5 py-3 text-sm border-b-2 border-transparent" data-tab="essays">📝 마스터 자소서 <span class="text-xs text-slate-400">({{ master_essays|length }})</span></button>
+    <button class="tab-btn px-5 py-3 text-sm border-b-2 border-transparent" data-tab="applications">🏢 지원 기업 <span class="text-xs text-slate-400">({{ applications|length }})</span></button>
+    <button class="tab-btn px-5 py-3 text-sm border-b-2 border-transparent" data-tab="sessions">🎤 세션 <span class="text-xs text-slate-400">({{ sessions|length }})</span></button>
+    <button class="tab-btn px-5 py-3 text-sm border-b-2 border-transparent" data-tab="ai">🤖 AI 도구</button>
+    <button class="tab-btn px-5 py-3 text-sm border-b-2 border-transparent" data-tab="report">📄 리포트</button>
+  </nav>
+
+  <!-- 프로필 탭 -->
+  <section class="tab-panel p-6" data-panel="profile">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      {{ infogroup('식별', [
+        ('이름', student.name), ('전화', student.phone), ('나이', student.age), ('사는 곳', student.residence)
+      ]) }}
+      {{ infogroup('학업', [
+        ('학교', student.school), ('학과', student.major), ('복수전공', student.double_major),
+        ('학번', student.student_id), ('학점', student.gpa), ('졸업예정', student.graduation)
+      ]) }}
+      {{ infogroup('어학·자격증', [
+        ('영어', student.english), ('제2외국어', student.second_language), ('자격증', student.certificates)
+      ]) }}
+      {{ infogroup('지원/경력', [
+        ('지원직무', student.target_role), ('이직사유', student.job_change_reason),
+        ('경력과 인턴', student.career_internship), ('대외활동', student.activities),
+        ('그밖에', student.other), ('지원경험', student.application_history), ('질의응답', student.qa)
+      ]) }}
+      {{ infogroup('컨설팅 메타', [
+        ('인터뷰어', student.interviewer), ('등록일', student.created_at[:10] if student.created_at else None),
+        ('최근 업데이트', student.updated_at[:10] if student.updated_at else None), ('비고', student.note)
+      ]) }}
+    </div>
+  </section>
+
+  <!-- 경험 탭 -->
+  <section class="tab-panel p-6 hidden" data-panel="experiences">
+    {% if experiences %}
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {% for exp in experiences %}
+          <div class="border border-slate-200 rounded-lg p-4">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-semibold">{{ exp.title }}</h3>
+              <span class="text-xs text-slate-500">{{ exp.period or '' }}</span>
+            </div>
+            {% if exp.role %}<div class="text-sm text-slate-600 mb-2">{{ exp.role }}</div>{% endif %}
+            {% if exp.situation %}<div class="text-xs"><b>S</b> {{ exp.situation }}</div>{% endif %}
+            {% if exp.task %}<div class="text-xs"><b>T</b> {{ exp.task }}</div>{% endif %}
+            {% if exp.action %}<div class="text-xs"><b>A</b> {{ exp.action }}</div>{% endif %}
+            {% if exp.result %}<div class="text-xs"><b>R</b> {{ exp.result }}</div>{% endif %}
+            {% if exp.keywords %}
+              <div class="mt-2 flex flex-wrap gap-1">
+                {% for kw in exp.keywords.split(',') %}
+                  <span class="text-xs px-2 py-0.5 bg-slate-100 rounded">{{ kw.strip() }}</span>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="text-center py-12 text-slate-400">
+        <p>아직 경험 카드가 없습니다.</p>
+        <p class="text-xs mt-2">(Phase 2에서 경험 추가 화면이 활성화됩니다)</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- 자소서 탭 -->
+  <section class="tab-panel p-6 hidden" data-panel="essays">
+    <div class="text-center py-12 text-slate-400">
+      <p>마스터 자소서 관리 — Phase 2에서 활성화 예정</p>
+      <p class="text-xs mt-2">문항 카테고리별로 답변을 모아두고 AI가 활용</p>
+    </div>
+  </section>
+
+  <!-- 지원 기업 탭 -->
+  <section class="tab-panel p-6 hidden" data-panel="applications">
+    <div class="text-center py-12 text-slate-400">
+      <p>지원 기업 관리 — Phase 2에서 활성화 예정</p>
+      <p class="text-xs mt-2">JD, 지원일, 서류/인적성/면접/최종 상태 추적</p>
+    </div>
+  </section>
+
+  <!-- 세션 탭 -->
+  <section class="tab-panel p-6 hidden" data-panel="sessions">
+    <div class="text-center py-12 text-slate-400">
+      <p>세션 로그 — Phase 3에서 활성화 예정</p>
+      <p class="text-xs mt-2">상담/모의면접/자소서첨삭 다이어리</p>
+    </div>
+  </section>
+
+  <!-- AI 탭 -->
+  <section class="tab-panel p-6 hidden" data-panel="ai">
+    <div class="text-center py-12 text-slate-400">
+      <p>🤖 AI 도구 — Phase 4에서 활성화 예정</p>
+      <p class="text-xs mt-2">JD+자소서 문항 → 학생 경험 기반 초안 생성<br/>면접 예상질문 / JD 분석</p>
+    </div>
+  </section>
+
+  <!-- 리포트 탭 -->
+  <section class="tab-panel p-6 hidden" data-panel="report">
+    <div class="text-center py-12 text-slate-400">
+      <p>📄 학생 공유용 리포트 — Phase 5에서 활성화 예정</p>
+      <p class="text-xs mt-2">"강점/약점/추천 전략"을 PDF/Word로 출력</p>
+    </div>
+  </section>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // 탭 전환
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        p.classList.toggle('hidden', p.dataset.panel !== tab);
+      });
+      // URL 해시 업데이트
+      history.replaceState(null, '', `#${tab}`);
+    });
+  });
+  // 페이지 로드시 해시 있으면 그 탭으로
+  if (location.hash) {
+    const tab = location.hash.slice(1);
+    document.querySelector(`.tab-btn[data-tab="${tab}"]`)?.click();
+  }
+</script>
+{% endblock %}
+
+{% macro infogroup(title, pairs) %}
+<div class="border border-slate-200 rounded-lg p-4">
+  <h3 class="font-semibold text-slate-700 mb-3">{{ title }}</h3>
+  <dl class="space-y-2 text-sm">
+    {% for label, value in pairs %}
+      {% if value %}
+        <div class="grid grid-cols-3 gap-2">
+          <dt class="text-slate-500 col-span-1">{{ label }}</dt>
+          <dd class="col-span-2 whitespace-pre-wrap">{{ value }}</dd>
+        </div>
+      {% endif %}
+    {% endfor %}
+    {% if pairs|selectattr(1)|list|length == 0 %}
+      <div class="text-slate-400 text-xs">정보 없음</div>
+    {% endif %}
+  </dl>
+</div>
+{% endmacro %}

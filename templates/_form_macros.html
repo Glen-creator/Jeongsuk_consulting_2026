@@ -1,0 +1,19 @@
+{# 학생 폼용 입력 필드 매크로 #}
+
+{% macro field(name, label, s, type='text', placeholder='', required=False) %}
+<label class="block">
+  <span class="text-sm font-medium text-slate-700">{{ label }}</span>
+  <input type="{{ type }}" name="{{ name }}" value="{{ s[name] if s and s[name] is not none else '' }}"
+         placeholder="{{ placeholder }}"
+         {% if required %}required{% endif %}
+         class="mt-1 block w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+</label>
+{% endmacro %}
+
+{% macro textarea(name, label, s, rows=3, placeholder='', full=False) %}
+<label class="block {% if full %}md:col-span-3{% endif %}">
+  <span class="text-sm font-medium text-slate-700">{{ label }}</span>
+  <textarea name="{{ name }}" rows="{{ rows }}" placeholder="{{ placeholder }}"
+            class="mt-1 block w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">{{ s[name] if s and s[name] is not none else '' }}</textarea>
+</label>
+{% endmacro %}

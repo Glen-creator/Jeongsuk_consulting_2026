@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}학생 목록 · 조로{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">📋 학생 목록 <span class="text-base font-normal text-slate-500">{{ students|length }}명</span></h1>
+  <a href="{{ url_for('students_new') }}" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700">+ 신규 등록</a>
+</div>
+
+<!-- 필터 바 -->
+<form method="get" class="bg-white rounded-lg border border-slate-200 p-4 mb-4 flex flex-wrap gap-3 items-end">
+  <label class="block">
+    <span class="text-xs font-medium text-slate-500">검색</span>
+    <input type="text" name="q" value="{{ q }}" placeholder="이름/전화/기수"
+           class="mt-1 px-3 py-2 border border-slate-300 rounded-md w-64 focus:ring-2 focus:ring-indigo-500" />
+  </label>
+  <label class="block">
+    <span class="text-xs font-medium text-slate-500">기수</span>
+    <select name="cohort" class="mt-1 px-3 py-2 border border-slate-300 rounded-md">
+      <option value="">전체</option>
+      {% for c in cohorts %}
+        <option value="{{ c }}" {% if c == cohort %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="flex items-center gap-2">
+    <input type="checkbox" name="issue" value="1" {% if issue_only %}checked{% endif %} class="w-4 h-4" />
+    <span class="text-sm">🚨 이슈있음만</span>
+  </label>
+  <button type="submit" class="px-4 py-2 bg-slate-800 text-white rounded-md hover:bg-slate-700">적용</button>
+  <a href="{{ url_for('students_list') }}" class="px-4 py-2 text-slate-500 hover:underline">초기화</a>
+</form>
+
+<!-- 학생 표 -->
+<div class="bg-white rounded-lg border border-slate-200 overflow-hidden">
+  <table class="w-full">
+    <thead class="bg-slate-50 border-b border-slate-200 text-sm">
+      <tr>
+        <th class="px-4 py-3 text-left font-semibold">기수</th>
+        <th class="px-4 py-3 text-left font-semibold">이름</th>
+        <th class="px-4 py-3 text-left font-semibold">학교/학과</th>
+        <th class="px-4 py-3 text-left font-semibold">주직무</th>
+        <th class="px-4 py-3 text-left font-semibold">전화</th>
+        <th class="px-4 py-3 text-left font-semibold">상태</th>
+        <th class="px-4 py-3 text-left font-semibold">최근 업데이트</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for st in students %}
+        <tr class="hover:bg-slate-50 cursor-pointer" onclick="window.location='{{ url_for('students_detail', student_id=st.id) }}'">
+          <td class="px-4 py-3 text-sm">{{ st.cohort or '-' }}</td>
+          <td class="px-4 py-3 font-medium">
+            {% if st.issue_flag %}<span class="text-red-500 mr-1">🚨</span>{% endif %}
+            {{ st.name }}
+          </td>
+          <td class="px-4 py-3 text-sm text-slate-600">
+            {{ st.school or '' }}
+            {% if st.major %}<span class="text-slate-400">/ {{ st.major }}</span>{% endif %}
+          </td>
+          <td class="px-4 py-3 text-sm">{{ st.primary_role or '-' }}</td>
+          <td class="px-4 py-3 text-sm text-slate-500">{{ st.phone or '-' }}</td>
+          <td class="px-4 py-3 text-sm">
+            {% if st.interview_prep_status %}
+              <span class="text-xs px-2 py-0.5 rounded bg-emerald-100 text-emerald-700">{{ st.interview_prep_status }}</span>
+            {% endif %}
+          </td>
+          <td class="px-4 py-3 text-xs text-slate-500">{{ (st.updated_at or '')[:10] }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="px-4 py-12 text-center text-slate-400">
+          {% if q or cohort or issue_only %}
+            검색 결과가 없습니다. <a href="{{ url_for('students_list') }}" class="text-indigo-600 hover:underline">필터 초기화</a>
+          {% else %}
+            아직 등록된 학생이 없습니다. <a href="{{ url_for('students_new') }}" class="text-indigo-600 hover:underline">첫 학생 등록하기 →</a>
+          {% endif %}
+        </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}

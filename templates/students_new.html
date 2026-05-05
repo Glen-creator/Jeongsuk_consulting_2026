@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "_form_macros.html" import field, textarea %}
+
+{% block title %}{% if student %}학생 수정{% else %}신규 학생 등록{% endif %} · 조로{% endblock %}
+
+{% set s = student %}
+{% set is_edit = student is not none %}
+
+{% block content %}
+
+<div class="mb-6 flex items-center justify-between">
+  <h1 class="text-2xl font-bold">
+    {% if is_edit %}✏️ 학생 수정 — {{ s.name }}{% else %}+ 신규 학생 등록{% endif %}
+  </h1>
+  <a href="{{ url_for('students_list') }}" class="text-sm text-slate-500 hover:underline">← 목록으로</a>
+</div>
+
+<form method="post"
+      action="{% if is_edit %}{{ url_for('students_edit', student_id=s.id) }}{% else %}{{ url_for('students_new') }}{% endif %}"
+      class="space-y-4">
+
+  <!-- 섹션 1: 컨설팅 메타 -->
+  <details open class="bg-white rounded-lg border border-slate-200">
+    <summary class="px-5 py-3 font-semibold cursor-pointer hover:bg-slate-50">📌 컨설팅 메타</summary>
+    <div class="px-5 pb-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+      {{ field('cohort', '기수', s, placeholder='11기') }}
+      {{ field('interviewer', '인터뷰어', s, placeholder='담당 컨설턴트') }}
+      {{ field('interview_prep_status', '면접대비 상태', s, placeholder='필요/진행중/완료') }}
+      {{ field('primary_role', '주직무', s) }}
+      {{ field('secondary_role', '부직무', s) }}
+      {{ textarea('first_impression', '첫인상', s, rows=2, placeholder='밝고 단정함, 목소리 좋음') }}
+      <div class="md:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <label class="flex items-center gap-2 mt-1">
+          <input type="checkbox" name="issue_flag" {% if s and s['issue_flag'] %}checked{% endif %} class="w-4 h-4" />
+          <span class="text-sm font-medium">🚨 이슈있음</span>
+        </label>
+        {{ textarea('issue_note', '이슈 내용', s, rows=2) }}
+      </div>
+      {{ textarea('note', '비고', s, rows=2, full=True) }}
+    </div>
+  </details>
+
+  <!-- 섹션 2: 식별 -->
+  <details open class="bg-white rounded-lg border border-slate-200">
+    <summary class="px-5 py-3 font-semibold cursor-pointer hover:bg-slate-50">👤 식별 정보</summary>
+    <div class="px-5 pb-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+      {{ field('name', '이름 *', s, required=True) }}
+      {{ field('phone', '전화번호', s, placeholder='010-1234-5678') }}
+      {{ field('age', '나이', s, type='number') }}
+      {{ field('residence', '사는 곳', s) }}
+    </div>
+  </details>
+
+  <!-- 섹션 3: 학업 -->
+  <details class="bg-white rounded-lg border border-slate-200">
+    <summary class="px-5 py-3 font-semibold cursor-pointer hover:bg-slate-50">🎓 학업</summary>
+    <div class="px-5 pb-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+      {{ field('school', '학교', s) }}
+      {{ field('major', '학과', s) }}
+      {{ field('double_major', '복수전공', s) }}
+      {{ field('student_id', '학번', s) }}
+      {{ field('gpa', '학점', s, placeholder='3.85/4.5') }}
+      {{ field('graduation', '졸업예정', s, placeholder='2026.02') }}
+    </div>
+  </details>
+
+  <!-- 섹션 4: 어학·자격증 -->
+  <details class="bg-white rounded-lg border border-slate-200">
+    <summary class="px-5 py-3 font-semibold cursor-pointer hover:bg-slate-50">🌐 어학·자격증</summary>
+    <div class="px-5 pb-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+      {{ textarea('english', '영어', s, rows=2, placeholder='토익 920, 오픽 IH') }}
+      {{ textarea('second_language', '제2외국어', s, rows=2) }}
+      {{ textarea('certificates', '자격증', s, rows=3, full=True) }}
+    </div>
+  </details>
+
+  <!-- 섹션 5: 지원/경력 -->
+  <details class="bg-white rounded-lg border border-slate-200">
+    <summary class="px-5 py-3 font-semibold cursor-pointer hover:bg-slate-50">💼 지원/경력</summary>
+    <div class="px-5 pb-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+      {{ field('target_role', '지원직무', s) }}
+      {{ field('job_change_reason', '이직사유', s) }}
+      {{ textarea('career_internship', '경력과 인턴 (연봉)', s, rows=4, full=True) }}
+      {{ textarea('activities', '대외활동', s, rows=3) }}
+      {{ textarea('other', '그밖에', s, rows=3) }}
+      {{ textarea('application_history', '지원경험', s, rows=4, full=True, placeholder='지난 시즌 어디 지원해서 어떻게 됐는지') }}
+      {{ textarea('qa', '질의응답', s, rows=4, full=True, placeholder='상담하면서 학생이 답변한 주요 내용') }}
+    </div>
+  </details>
+
+  <div class="flex justify-end gap-3 pt-2">
+    <a href="{% if is_edit %}{{ url_for('students_detail', student_id=s.id) }}{% else %}{{ url_for('students_list') }}{% endif %}"
+       class="px-4 py-2 bg-white border border-slate-300 rounded-md hover:bg-slate-100">취소</a>
+    <button type="submit" class="px-6 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 font-medium">
+      {% if is_edit %}💾 수정 저장{% else %}✅ 등록{% endif %}
+    </button>
+  </div>
+</form>
+
+{% if is_edit %}
+<form method="post" action="{{ url_for('students_delete', student_id=s.id) }}" class="mt-4 text-right"
+      onsubmit="return confirm('정말 삭제할까요? 학생의 모든 데이터(자소서·세션 등)도 함께 삭제됩니다.');">
+  <button class="text-sm text-red-600 hover:underline">🗑 이 학생 삭제</button>
+</form>
+{% endif %}
+
+{% endblock %}
